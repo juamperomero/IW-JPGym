@@ -54,10 +54,8 @@ public class ClassesView extends VerticalLayout {
                 .setHeader("Horario");
 
         // Añadir columna personalizada para la capacidad
-        grid.addColumn(classEntity -> {
-            long confirmedReservations = reservationService.findReservationsByClassEntityAndStatus(classEntity, ReservationStatus.CONFIRMADA).size();
-            return confirmedReservations + "/" + classEntity.getCapacity();
-        }).setHeader("Capacidad");
+        grid.addColumn(c -> reservationService.plazasOcupadas(c) + "/" + c.getCapacity())
+        .setHeader("Capacidad");
 
         // Añadir botón de reserva
         grid.addComponentColumn(this::createReserveButton).setHeader("Reservar");
@@ -76,34 +74,12 @@ public class ClassesView extends VerticalLayout {
     private void reserveClass(ClassEntity classEntity) {
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
         User user = userService.loadUserByUsername(username);
-
-        // Carga la clase con la lista de asistentes para evitar LazyInitializationException
-        classEntity = classService.findById(classEntity.getId());
-
-        // Validar si el usuario ya tiene una reserva para la misma clase
-        if (userHasReservationForClass(user, classEntity)) {
-            Notification.show("Ya tienes una reserva para esta clase.");
-            return;
-        }
-
-        if (classEntity.getCapacity() > reservationService.findReservationsByClassEntityAndStatus(classEntity, ReservationStatus.CONFIRMADA).size()) {
-            Reservation reservation = new Reservation();
-            reservation.setClassEntity(classEntity);
-            reservation.setUser(user);
-            reservation.setReservationTime(LocalDateTime.now()); // Establecer la hora de la reserva
-            reservation.setStatus(ReservationStatus.PENDIENTE); // Estado de reserva pendiente
-            reservationService.saveReservation(reservation);
-
+        try {
+            reservationService.solicitar(user, classEntity.getId());
             Notification.show("Reserva realizada con éxito.");
-        } else {
-            Notification.show("La clase está llena.");
+        } catch (IllegalStateException e) {
+            Notification.show(e.getMessage());
         }
-    }
-
-    private boolean userHasReservationForClass(User user, ClassEntity classEntity) {
-        List<Reservation> userReservations = reservationService.findReservationsByUser(user);
-        return userReservations.stream()
-                .anyMatch(reservation -> reservation.getClassEntity().getId().equals(classEntity.getId()));
     }
 
     private String formatDateTime(LocalDateTime dateTime) {
