@@ -68,9 +68,7 @@ La aplicación sigue una arquitectura en capas. Las vistas de Vaadin solo hablan
 ```mermaid
 flowchart LR
     N[Navegador] --> V[Vistas Vaadin]
-    N --> R[API REST de usuarios]
     V --> S[Servicios]
-    R --> S
     T[Tarea programada] --> S
     S --> P[Repositorios Spring Data JPA]
     P --> D[(MySQL)]
@@ -140,8 +138,6 @@ Diagramas de diseño originales:
 | `/admin/instructors` | Gestión de instructores | Administrador |
 | `/admin/users` | Gestión de usuarios | Administrador |
 
-También hay una API REST mínima de usuarios en `/api/users` (listado de usuarios activos, consulta por identificador y alta).
-
 ## Puesta en marcha
 
 ### Requisitos
@@ -194,7 +190,7 @@ En el primer arranque, con la base de datos vacía, se crea un usuario administr
 
 - Pruebas unitarias de la entidad `User`.
 - Pruebas del repositorio de usuarios sobre H2 en memoria.
-- Pruebas del servicio de usuarios y del controlador REST con Mockito. Levantan el contexto completo de Spring, así que necesitan MySQL accesible.
+- Pruebas del servicio de usuarios con Mockito. Levantan el contexto completo de Spring, así que necesitan MySQL accesible.
 - Un escenario de aceptación en Gherkin para el registro y la activación, pensado para ejecutarse con Cucumber y Selenium sobre Chrome.
 
 ## Despliegue
@@ -217,7 +213,6 @@ src/main/java/com/example/application
 ├── DatabasePopulator.java        Crea el administrador inicial
 ├── MainLayout.java               Menú lateral y cabecera
 ├── *View.java                    Vistas de socio y de administrador
-├── Controllers/                  API REST de usuarios
 ├── data/                         Entidades JPA
 ├── repository/                   Repositorios Spring Data
 └── service/                      Lógica de negocio, correo y tarea programada
@@ -228,7 +223,6 @@ src/main/java/com/example/application
 - El aforo se comprueba contra las reservas confirmadas, de modo que una clase puede acumular más peticiones pendientes que plazas.
 - Una reserva cancelada impide volver a solicitar la misma clase.
 - Las pruebas cubren el registro y la activación de usuarios. La lógica de reservas no tiene pruebas automáticas y el escenario de aceptación no está actualizado a la interfaz actual.
-- En la API REST, la modificación y el borrado de usuarios están sin implementar.
 
 ## Autor
 
