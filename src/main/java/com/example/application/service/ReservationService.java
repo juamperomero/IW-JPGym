@@ -14,14 +14,28 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
+
 @Service
 public class ReservationService {
 
     private final ReservationRepository reservationRepository;
+    private final ClassRepository classRepository;
 
     @Autowired
     public ReservationService(ReservationRepository reservationRepository) {
         this.reservationRepository = reservationRepository;
+    }
+
+    @Autowired
+    public ReservationService(ReservationRepository reservationRepository,
+                              ClassRepository classRepository) {
+        this.reservationRepository = reservationRepository;
+        this.classRepository = classRepository;
+    }
+    
+    public long plazasOcupadas(ClassEntity clase) {
+        return reservationRepository.countByClassEntityAndStatusNot(
+                clase, ReservationStatus.CANCELADA);
     }
 
     public List<Reservation> findAllReservations() {
@@ -76,5 +90,24 @@ public class ReservationService {
 
     public void deleteReservation(Long id) {
         reservationRepository.deleteById(id);
+    }
+    @Transactional
+    public Reservation solicitar(User user, Long classId) {
+        ClassEntity clase = classRepository.findById(classId).orElseThrow();
+        if (reservationRepository.existsByUserAndClassEntityAndStatusNot(
+                user, clase, ReservationStatus.CANCELADA)) {
+            throw new IllegalStateException("Ya tienes una reserva para esta clase.");
+        }
+        long ocupadas = reservationRepository.countByClassEntityAndStatusNot(
+                clase, ReservationStatus.CANCELADA);
+        if (ocupadas >= clase.getCapacity()) {
+            throw new IllegalStateException("La clase está llena.");
+        }
+        Reservation r = new Reservation();
+        r.setUser(user);
+        r.setClassEntity(clase);
+        r.setReservationTime(LocalDateTime.now());
+        r.setStatus(ReservationStatus.PENDIENTE);
+        return reservationRepository.save(r);
     }
 }
