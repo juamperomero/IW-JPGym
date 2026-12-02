@@ -83,8 +83,8 @@ El envío de correo está detrás de la interfaz `EmailService`. En ejecución s
 ```mermaid
 erDiagram
     USER ||--o{ RESERVATION : solicita
-    CLASS ||--o{ RESERVATION : recibe
-    INSTRUCTOR ||--o{ CLASS : imparte
+    GYM_CLASS ||--o{ RESERVATION : recibe
+    INSTRUCTOR ||--o{ GYM_CLASS : imparte
 
     USER {
         uuid id PK
@@ -98,7 +98,7 @@ erDiagram
         long id PK
         string name
     }
-    CLASS {
+    GYM_CLASS {
         long id PK
         string name
         string description
